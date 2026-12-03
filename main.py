@@ -179,21 +179,21 @@ def health():
 # ─────────────────────────────────────────────
 @app.post("/api/auth/register")
 def register(body: RegisterRequest):
-    allowed_tiers = {"starter", "professional", "business", "enterprise"}
-    if body.tier not in allowed_tiers:
-        raise HTTPException(status_code=400, detail="Invalid tier.")
-    
-    result = database.create_user(body.email, body.password, "free")
+    # New accounts always start on the entry tier. Paid plans are applied
+    # only after a successful Paystack payment (see the billing webhook).
+    start_tier = "starter"
+
+    result = database.create_user(body.email, body.password, start_tier)
     if not result:
         raise HTTPException(status_code=409, detail="Email already exists.")
-    
+
     try:
-        email_service.send_welcome_email(body.email, result["api_key"], body.tier)
+        email_service.send_welcome_email(body.email, result["api_key"], start_tier)
     except Exception as e:
         logger.error(f"Welcome email failed: {e}")
-    
-    return {"message": "Account created.", "api_key": result["api_key"], "tier": body.tier}
 
+    return {"message": "Account created.", "api_key": result["api_key"], "tier": start_tier}
+    
 @app.post("/api/auth/login")
 def login(body: LoginWith2FARequest, response: Response):
     logger.info(f"LOGIN ATTEMPT: {body.email}")
