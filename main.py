@@ -183,7 +183,7 @@ def register(body: RegisterRequest):
     if body.tier not in allowed_tiers:
         raise HTTPException(status_code=400, detail="Invalid tier.")
     
-    result = database.create_user(body.email, body.password, body.tier)
+    result = database.create_user(body.email, body.password, "free")
     if not result:
         raise HTTPException(status_code=409, detail="Email already exists.")
     
